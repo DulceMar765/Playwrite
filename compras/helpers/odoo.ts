@@ -7,9 +7,12 @@ export const uid = () => Date.now().toString().slice(-6);
 // ==========================================
 
 export async function crearProveedor(page: Page, nombre: string) {
-
   // 1. Entrar al módulo Compras
-  await page.goto('/odoo/purchase');
+  await page.goto('/odoo/purchase', {
+  waitUntil: 'domcontentloaded',
+  timeout: 60000
+});
+  await expect(page).not.toHaveURL(/\/web\/login/);
 
   // 2. Abrir el menú Órdenes
   const botonOrdenes = page.getByRole('button', {
@@ -27,15 +30,21 @@ export async function crearProveedor(page: Page, nombre: string) {
   await expect(opcionProveedores).toBeVisible();
   await opcionProveedores.click();
 
-  // 4. Comprobar que estamos en Proveedores
+  // 4. Esperar el listado de proveedores
   await expect(page).toHaveURL(/\/odoo\/vendors/);
 
-  // 5. Crear proveedor
-  await page.getByRole('button', {
-    name: 'Nuevo'
-  }).click();
+  const botonNuevo = page.getByRole('button', {
+    name: 'Nuevo',
+    exact: true
+  });
 
-  // 6. Escribir nombre
+  await expect(botonNuevo).toBeVisible({ timeout: 15000 });
+  await expect(botonNuevo).toBeEnabled();
+
+  // 5. Crear proveedor
+  await botonNuevo.click();
+
+  // 6. Llenar nombre
   const campoNombre = page.getByRole('combobox', {
     name: 'Nombre (empresa o persona)'
   });
@@ -44,17 +53,18 @@ export async function crearProveedor(page: Page, nombre: string) {
   await campoNombre.fill(nombre);
 
   // 7. Guardar
-  await page.getByRole('button', {
+  const botonGuardar = page.getByRole('button', {
     name: 'Guardar de forma manual'
-  }).click();
+  });
 
-  // 8. Verificar proveedor
+  await expect(botonGuardar).toBeVisible();
+  await botonGuardar.click();
+
+  // 8. Verificar que el proveedor se haya registrado
   await expect(
     page.getByText(nombre, { exact: true })
-  ).toBeVisible();
+  ).toBeVisible({ timeout: 15000 });
 }
-
-
 // ==========================================
 // PT-04 - Validar RFC inválido
 // ==========================================

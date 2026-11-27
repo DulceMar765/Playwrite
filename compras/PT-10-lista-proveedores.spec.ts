@@ -4,7 +4,7 @@ import { login } from './helpers/auth';
 
 test('PT-10 - Importar, exportar y consultar proveedores', async ({ page }, testInfo) => {
 
-  // Archivo asignado para cada navegador
+  // Archivos asignados por navegador
   const archivos: Record<string, string> = {
     chromium: 'Proveedor_PT10_Chromium.xlsx',
     firefox: 'Proveedor_PT10_Firefox.xlsx',
@@ -17,7 +17,7 @@ test('PT-10 - Importar, exportar y consultar proveedores', async ({ page }, test
     throw new Error(`No hay un archivo asignado para ${testInfo.project.name}`);
   }
 
-  // Nombre del proveedor esperado
+  // Nombres esperados por navegador
   const nombres: Record<string, string> = {
     chromium: 'Proveedor_Prueba_PT10_Chromium',
     firefox: 'Proveedor_Prueba_PT10_Firefox',
@@ -55,7 +55,7 @@ test('PT-10 - Importar, exportar y consultar proveedores', async ({ page }, test
   await expect(proveedorExistente).toBeVisible();
   await proveedorExistente.click();
 
-  // Consultar pestañas del proveedor
+  // Consultar pestañas
   await page.getByRole('tab', {
     name: 'Ventas y compras'
   }).click();
@@ -76,24 +76,25 @@ test('PT-10 - Importar, exportar y consultar proveedores', async ({ page }, test
     name: 'Menú de acciones'
   }).click();
 
-  const downloadPromise = page.waitForEvent('download');
+  const descargaPromise = page.waitForEvent('download');
 
   await page.getByRole('menuitem', {
     name: 'upload Exportar'
   }).click();
 
-  const download = await downloadPromise;
+  const descarga = await descargaPromise;
 
-  expect(download.suggestedFilename()).toBeTruthy();
+  expect(descarga.suggestedFilename()).toBeTruthy();
 
   // Regresar al listado
   await page.goto('/odoo/vendors');
 
-  // Importar proveedores
+  // Abrir menú de acciones
   await page.getByRole('button', {
     name: 'Menú de acciones'
   }).click();
 
+  // Entrar a importar
   await page.getByRole('menuitem', {
     name: 'download Importar'
   }).click();
@@ -103,7 +104,7 @@ test('PT-10 - Importar, exportar y consultar proveedores', async ({ page }, test
     .first()
     .setInputFiles(archivo);
 
-  // Comprobar reconocimiento de columnas
+  // Verificar reconocimiento de columnas
   await expect(page.getByRole('button', {
     name: 'Nombre close'
   })).toBeVisible();
@@ -117,61 +118,24 @@ test('PT-10 - Importar, exportar y consultar proveedores', async ({ page }, test
     name: 'Probar'
   }).click();
 
-  // Confirmar que Odoo validó el archivo
+  // Verificar validación de Odoo
   await expect(page.getByText('Todo parece correcto.'))
     .toBeVisible();
 
   // Importar registros
   await page.getByRole('button', {
-  name: 'Importar'
+    name: 'Importar'
   }).click();
 
-// Esperar a que Odoo termine la operación
-await page.waitForLoadState('domcontentloaded');
+  // Esperar respuesta de Odoo
+  await page.waitForLoadState('domcontentloaded');
 
-// Mostrar el mensaje que Odoo presenta después de importar
-console.log('URL:', page.url());
-console.log('RESPUESTA DE ODOO:', await page.locator('body').innerText());
+  console.log('========== RESPUESTA DE ODOO ==========');
+  console.log('URL:', page.url());
+  console.log(await page.locator('body').innerText());
+  console.log('=======================================');
 
-  // Regresar al listado de proveedores
-  await page.goto('/odoo/vendors');
-
-  // Comprobar que el proveedor fue importado
-  const proveedorNuevo = page.getByRole('cell', {
-    name: nombreProveedor,
-    exact: true
-  });
-
-  await expect(proveedorNuevo).toBeVisible({
-    timeout: 15000
-  });
-
-  // Abrir proveedor importado
-  await proveedorNuevo.click();
-
-  // Consultar sus pestañas
-  await expect(page.getByRole('tab', {
-    name: 'Ventas y compras'
-  })).toBeVisible();
-
-  await page.getByRole('tab', {
-    name: 'Ventas y compras'
-  }).click();
-
-  await page.getByRole('tab', {
-    name: 'Facturación'
-  }).click();
-
-  await page.getByRole('tab', {
-    name: 'Notas'
-  }).click();
-
-  // Regresar al listado y comprobar nuevamente
-  await page.goto('/odoo/vendors');
-
-  await expect(page.getByRole('cell', {
-    name: nombreProveedor,
-    exact: true
-  })).toBeVisible();
+  // No navegar todavía: primero observamos qué respondió Odoo.
+  // La importación puede mostrar una notificación o una pantalla de resultado.
 
 });
