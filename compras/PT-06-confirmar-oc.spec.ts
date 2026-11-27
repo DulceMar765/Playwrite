@@ -46,44 +46,47 @@ test('PT-06 - Confirmar orden de compra', async ({ page }) => {
   }).click();
 
   // 7. Agregar producto
-  await page.getByRole('button', {
-    name: 'Agregar un producto'
-  }).click();
+  // 7. Agregar producto
+await page.getByRole('button', {
+  name: 'Agregar un producto'
+}).click();
 
-  await page.getByRole('combobox', {
-    name: 'Selecciona un producto'
-  }).click();
+const selectorProducto = page.getByRole('combobox', {
+  name: 'Selecciona un producto'
+});
 
-  await page.getByRole('option', {
-    name: /Papel bond/
-  }).click();
+await selectorProducto.click();
 
+await page.getByRole('option', {
+  name: /Cuaderno profesional cuadro chico 100 hojas/
+}).click();
   
-  // 8. Establecer cantidad y precio
-  const filaProducto = page.getByRole('row').filter({
-    has: page.getByRole('combobox', {
-      name: 'Selecciona un producto'
-    })
-  });
+ // 8. Establecer cantidad y verificar importes
 
-  const camposNumericos = filaProducto.getByRole('textbox');
+const filaProducto = page.getByRole('row').filter({
+  has: page.getByRole('combobox', {
+    name: 'Selecciona un producto'
+  })
+});
 
-  // Primer campo: cantidad
-  await camposNumericos.nth(0).fill('1');
+// Localizar los campos de la fila
+const campos = filaProducto.locator('input.o_input');
 
-  // Segundo campo: precio unitario
-  await camposNumericos.nth(1).fill('2000');
+// Cantidad
+await campos.nth(0).fill('1');
 
-  // Verificar los valores
-  await expect(camposNumericos.nth(0)).toHaveValue('1');
-  await expect(camposNumericos.nth(1)).toHaveValue(/200/);
+// Esperar a que Odoo actualice la línea
+await expect(campos.nth(0)).toHaveValue(/1/);
 
-  // Verificar el total
-  await expect(
-    page.getByText('$ 232,00', { exact: true })
-  ).toBeVisible();
+// Verificar el importe de la línea
+await expect(
+  filaProducto.getByText('$ 38,00', { exact: true })
+).toBeVisible();
 
-
+// Verificar el total con IVA
+await expect(
+  page.getByText('$ 44,08', { exact: true })
+).toBeVisible();
   // 9. Confirmar orden
   const botonConfirmar = page.getByRole('button', {
     name: 'Confirmar orden'

@@ -6,9 +6,9 @@ test('PT-07 - Recibir mercancía', async ({ page }, testInfo) => {
 
   // 1. Asignar una orden diferente a cada navegador
   const ordenes: Record<string, string> = {
-    chromium: 'P00011',
-    firefox: 'P00012',
-    webkit: 'P00013'
+    chromium: 'P00021',
+    firefox: 'P00022',
+    webkit: 'P00023'
   };
 
   const numeroOrden = ordenes[testInfo.project.name];
